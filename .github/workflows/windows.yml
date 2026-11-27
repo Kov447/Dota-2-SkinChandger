@@ -1,0 +1,57 @@
+name: Windows build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.7.3'
+          arch: win64_msvc2019_64
+          cache: true
+
+      - name: Set up MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DD2CM_BUILD_TESTS=ON
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Test
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Package
+        shell: pwsh
+        run: |
+          $out = "dist/D2CosmeticManager"
+          New-Item -ItemType Directory -Force $out | Out-Null
+          Copy-Item build/src/D2CosmeticManager.exe $out/
+          windeployqt --release --no-translations --no-system-d3d-compiler --no-opengl-sw $out/D2CosmeticManager.exe
+          Copy-Item README.md, LICENSE -Destination $out -ErrorAction SilentlyContinue
+          Copy-Item docs -Destination $out/docs -Recurse
+          Compress-Archive -Path $out -DestinationPath dist/D2CosmeticManager-win64.zip
+          (Get-FileHash dist/D2CosmeticManager-win64.zip -Algorithm SHA256).Hash.ToLower() | Out-File -Encoding ascii dist/D2CosmeticManager-win64.zip.sha256
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: D2CosmeticManager-win64
+          path: |
+            dist/D2CosmeticManager-win64.zip
+            dist/D2CosmeticManager-win64.zip.sha256

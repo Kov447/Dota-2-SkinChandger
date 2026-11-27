@@ -1,0 +1,9 @@
+<!DOCTYPE RCC>
+<RCC version="1.0">
+    <qresource prefix="/">
+        <file>i18n/ru.json</file>
+        <file>i18n/en.json</file>
+        <file>img/check.png</file>
+        <file>img/check@2x.png</file>
+    </qresource>
+</RCC>
